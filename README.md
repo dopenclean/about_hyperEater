@@ -1,257 +1,109 @@
-# HyperEater — The Complete Rulebook
+# HyperEater: How It Trades
 
-## First, one word you need: **R**
+## The idea in one line
 
-**R = the money you agree to lose if the trade goes wrong.**
-
-If you decide "I'm willing to lose $3 on this trade," then **1R = $3** for that trade.
-
-- Trade makes $6? That's **+2R**
-- Trade loses $3? That's **−1R**
-
-Everything below is measured in R, because it lets you compare a $56 ZEC trade with a $500 Bitcoin trade fairly.
+Make many small, careful bets that a coin is starting a big move. Most of them fail and lose a little. A few become huge runs, and **those few pay for everything**.
 
 ---
 
-## What the bot is actually trying to do
+## One word you need: **R**
 
-Most of the time, prices wobble sideways and go nowhere. Once in a while, a coin starts a **big long run** and moves a very long way.
+**R = the amount the bot is willing to lose on a trade.**
 
-Nobody can predict when. So the bot doesn't try. Instead:
-
-1. Take lots of **small, cheap bets** when a coin starts moving
-2. Most fail → lose a small, known amount → move on
-3. A few turn into big runs → **stay in and ride them for weeks**
-
-> **Most trades lose. That's the plan, not a bug.** Roughly 1 in 3 wins, but the winners are much bigger than the losers.
+If it plans to lose at most $3, then 1R = $3.
+Making $6 is **+2R**. Losing $3 is **−1R**.
 
 ---
 
-## The playing field
+## 1. When it opens a trade
 
-**21 coins it's allowed to touch:**
+Every 4 hours the bot checks **21 coins**. It opens a trade only when all three are true:
 
-`BTC` `ETH` `HYPE` `SOL` `ZEC` `XRP` `NEAR` `PUMP` `AAVE` `FARTCOIN` `SUI` `XPL` `WLD` `DOGE` `BNB` `BCH` `ADA` `VVV` `ENA` `MON` `TAO`
-
-**The clock:** the bot works in **4-hour blocks**. It wakes up 2 minutes after each block ends and checks all 21 coins.
-
-Blocks end at **00:00, 04:00, 08:00, 12:00, 16:00, 20:00 UTC**.
+1. **The coin is already trending.** In an uptrend it only buys. In a downtrend it only sells short. If the direction is unclear, it does nothing.
+2. **The price breaks out.** It goes higher (or lower) than at any time in the last **~9 days**.
+3. **It's not too late.** If the price has already run too far past the breakout, the bot skips it. No chasing.
 
 ---
 
-# PART 1 — Deciding to buy
+## 2. How much it bets
 
-### Rule 1 · Which way is the coin going?
+- Each trade is planned to risk **3% of the account**.
+- **It starts with half.** The bot opens half the trade first, so only **1.5%** is at risk at the start.
+- **It adds the other half only when the trade is working.** When the trade reaches **+1.5R**, the bot adds the second half and moves the stop up to protect the trade.
+- If the price jumps too fast (past +2R) to add safely, the bot keeps the half and lets it run.
 
-The bot draws two lines on the chart: the **average price of the last 50 blocks**, and the **last 200 blocks**.
+> **Why:** most breakouts fail. Now a failed trade costs **half as much**, and a real winner still ends up full size.
 
-| What it sees | What it means | What it's allowed to do |
-|---|---|---|
-| Price above the 200-line, **and** 50-line above 200-line | Going **up** | **Only buy** |
-| Price below the 200-line, **and** 50-line below 200-line | Going **down** | **Only sell short** |
-| Anything mixed | No clear direction | **Do nothing** |
-
-> **Why:** it never bets against the direction things are already moving.
-
-### Rule 2 · Wait for it to break new ground
-
-Being in an uptrend isn't enough. The bot waits until the price closes **higher than it has been for the last 55 blocks** — that's about **9 days**.
-
-Going up? → must close above the **highest price of the last 9 days**
-Going down? → must close below the **lowest price of the last 9 days**
-
-> **Why:** doing something it couldn't do for 9 days is the footprint of a real move starting.
-
-### Rule 3 · Don't chase
-
-If the price has **already run far past** that breakout point, the bot skips it. The move is already gone.
-
-"Far past" = more than **half a normal candle's size** beyond the line.
-
-It checks this **twice** — once when the signal appears, and again right before actually placing the order, in case price ran away in between.
+Other limits:
+- Bets shrink automatically after losses, because 3% of a smaller account is a smaller amount.
+- At most **3 trades open at once**, and never two on the same coin.
+- A single trade can never be bigger than the whole account.
+- On coins with few buyers and sellers, the bot makes the trade smaller so it can always get out.
 
 ---
 
-# PART 2 — How much money to put in
+## 3. The safety stop
 
-### Rule 4 · Where the safety stop goes
-
-The bot measures the coin's **normal step size** (how much it typically moves in one 4-hour block). Then it puts the stop **2 normal steps away** from the entry price.
-
-- Calm coin → tight stop
-- Wild coin → wide stop
-
-> **Why:** the stop sits outside normal noise for *every* coin, without you having to guess.
-
-### Rule 5 · The bet size
-
-**The bot risks 3% of the account on every trade.**
-
-Important: 3% is **what it can lose**, not what it puts in.
-
-The bot works backwards:
-> *"If I'm willing to lose $3, and my stop is 5% away, then I should buy $60 worth."*
-
-Because it's a **percentage of the current balance**, the dollar amount shrinks automatically when you're losing. 10 losses in a row costs about 26% of the account, not 30%. **A losing streak can never wipe you out.**
-
-### Rule 6 · The size ceiling
-
-A position can never be worth more than **100% of your account value**, no matter what the math says.
-
-*(It uses 20x leverage but only commits 5% of the account as margin — 5% × 20 = 100%.)*
-
-### Rule 7 · Don't be too big for the room
-
-If not many people are buying and selling that coin right now, the bot **shrinks the position** so it can always get out cleanly.
-
-Limit: never more than **a quarter** of the visible orders on the book.
+- **Every trade gets a stop-loss the moment it opens.** The stop sits on the exchange itself, so it still works if the bot or the server goes down.
+- The stop is placed about **two normal 4-hour moves** away, so everyday wobbles don't hit it.
+- Every **10 minutes** the bot checks that the stop is still there. If it can't put one back, it closes the trade. It never holds a trade without a stop.
 
 ---
 
-# PART 3 — Getting in
+## 4. When it closes a trade
 
-### Rule 8 · Maximum 3 trades at once
+**There is no take-profit.** Winners are allowed to run as far as they go. A trade ends in one of four ways:
 
-Never more than **3 open positions**, and **never two on the same coin**.
+**1. The stop is hit.** The idea didn't work. A small, planned loss. This is the most common ending, and it's normal.
 
-### Rule 9 · Avoid the fee moment
+**2. The rising stop.** As the trade makes money, the stop climbs behind it and **never moves back down**:
 
-The exchange charges a fee at **00:00, 08:00 and 16:00 UTC**. The bot won't open a trade within **30 minutes** of those times.
-
-It **waits** for the window to pass — it doesn't cancel the trade.
-
-### Rule 10 · How the order is placed
-
-1. Places a normal order at the current price
-2. If nobody fills it within **30 seconds** → takes whatever price is available
-3. **The moment the trade exists, the stop-loss is placed at the exchange**
-
-> **Why that last part matters:** the stop lives *at the exchange*, not inside the bot. If your server dies, your internet dies, or the bot crashes — **your stop still works.**
-
-**There is no take-profit order.** Deliberately. See Part 4.
-
----
-
-# PART 4 — Getting out
-
-There are exactly **four** ways a trade ends.
-
-### 🚪 Exit 1 · The stop is hit
-
-The move failed. Lose about **1R**. This is the most common ending and it's completely fine.
-
-### 🚪 Exit 2 · The ratchet ladder
-
-As the trade makes money, the stop **climbs up behind it**. It **only ever moves up — never back down.**
-
-| Price climbs to | Stop jumps to | You now can't make less than |
-|---|---|---|
-| **+0.8R** | +0.5R | **+0.5R** |
-| **+2.5R** | +1R | **+1R** |
-| **+3.5R** | +2R | **+2R** |
-| **+4.5R** | +3R | **+3R** |
-| **+5.5R** | +4R | **+4R** |
-| **+6.5R** | +5R | **+5R** |
-| **+7.5R** | +6R | **+6R** |
-
-The rule behind it: **the stop trails 1.5R behind** — except the first step, which trails only 0.3R.
-
-> **Tight at the bottom** → most trades die young, so grab *something*.
-> **Loose at the top** → a real run must not get shaken out by a normal dip.
-
-**This is not a take-profit.** It never closes you when price goes **up** — only when price comes **down**. Your upside stays unlimited.
-
-### 🚪 Exit 3 · The reason disappeared
-
-If the trend (Rule 1) flips **fully to the opposite direction**, the bot closes immediately at market.
-
-> **Why:** you bought because it was going up. It's now going down. The reason is gone.
-
-### 🚪 Exit 4 · It's not going anywhere
-
-Three separate patience rules. **A trade is never punished for being old — only for being slow.**
-
-**4a · Gave it back**
-Was up **1.25R or more**, and has now sunk to **38% or less** of its best point → close it.
-
-*Example: went to +2.2R, now at +0.8R → done.*
-
-**4b · The 3-day check** *(20 blocks)*
-Not up at least **+0.8R** by now? → close it.
-
-**4c · The 8-day check** *(50 blocks)*
-Not up at least **+1.8R** by now? → close it.
-
-> **Why the bar rises:** you only have 3 slots. A trade sitting flat for a week is blocking a slot that could hold the next big run.
->
-> ⚠️ **There is no "close after X days" rule** — on purpose. The best trade ever tested ran **132 days**. If a trade is genuinely climbing, it's left alone forever.
-
----
-
-# PART 5 — The safety net
-
-### Rule 11 · The guard checks every 10 minutes
-
-Every 10 minutes, on every open trade, the bot confirms **the stop order still exists at the exchange**. If it's missing, it puts it back.
-
-If it **cannot** place a stop for any reason → it **closes the position immediately**. It will never knowingly hold a position with no stop.
-
-### Rule 12 · Size double-check
-
-If a fill comes back **bigger than intended** (which can happen in fast markets), the bot **immediately sells off the extra** so your real risk matches your planned risk.
-
-It also has protection against accidentally opening the trade **twice** if an order fills at the same moment it's being cancelled.
-
-### Rule 13 · The emergency brake
-
-| Scope | Trigger | What happens |
-|---|---|---|
-| One coin + direction | Last **6** trades add up to **−5.5R** | That combo benched **24 hours** |
-| Whole account | Last **15** trades add up to **−14R** | **Everything pauses 48 hours** |
-
-Scratches and breakevens don't count — only losses worse than −0.5R.
-
-> ⚠️ **These are set deliberately WIDE.** Normal losing streaks of 5–8 trades are expected and will **not** trip them. This brake exists to catch a **malfunction** — broken data, runaway re-entry — not to stop a bad week.
-
----
-
-# 📋 The whole thing on one page
-
-| Setting | Value |
+| Trade reaches | Stop moves to |
 |---|---|
-| Coins watched | 21 |
-| Chart timeframe | 4 hours |
-| Trend lines | 50 and 200 blocks |
-| Breakout window | 55 blocks (~9 days) |
-| Don't-chase limit | 0.5 × normal candle size |
-| Stop distance | 2 × normal candle size |
-| **Risk per trade** | **3% of account** |
-| Max position value | 100% of account |
-| Leverage | 20x cross |
-| Max order book share | 25% |
-| **Max open trades** | **3** (one per coin) |
-| No-trade window | ±30 min of 00:00 / 08:00 / 16:00 UTC |
-| Order fill wait | 30 seconds, then market |
-| Take-profit | **none** — by design |
-| **Ratchet ladder** | **0.8→0.5, 2.5→1, 3.5→2, 4.5→3, 5.5→4, 6.5→5, 7.5→6** |
-| Give-back exit | peaked ≥1.25R, fell to ≤38% of peak |
-| 3-day check | must be ≥ +0.8R |
-| 8-day check | must be ≥ +1.8R |
-| Hard time limit | **none** — by design |
-| Stop-order guard | every 10 minutes |
-| Coin brake | 6 trades ≤ −5.5R → 24h bench |
-| Account brake | 15 trades ≤ −14R → 48h pause |
+| +1.5R | +0.5R (second half added here) |
+| +2.5R | +1R |
+| +3.5R | +2R |
+| +4.5R | +3R |
+| +5.5R | +4R |
+| +6.5R | +5R |
+| +7.5R | +6R |
+
+If price falls back to the first step, the whole trade ends with only a small loss, about a quarter of a normal loss.
+
+**3. The trend flips.** If the coin's trend turns fully the other way, the reason for the trade is gone, so it closes.
+
+**4. It's too slow.** A slow trade blocks a slot that could hold the next big run, so the bot closes it if:
+- it isn't up at least **+0.8R after ~3 days**, or
+- it isn't up at least **+1.8R after ~8 days**, or
+- it reached **+1.25R or more** and then gave back most of that profit.
+
+A trade is never closed just for being old. The best trade ever tested ran for **132 days**.
 
 ---
 
-## 🎯 The whole strategy in five sentences
+## 5. Emergency brakes
 
-1. Only bet **with** the direction things are already moving.
+| If... | Then... |
+|---|---|
+| One coin keeps losing (about 6 losses in a row in the same direction) | That coin is benched for **24 hours** |
+| The whole account has a very bad streak (**−14R** over the last 15 trades) | All new trades pause for **48 hours** |
+
+These are set wide on purpose. They catch something going wrong, not a normal bad week.
+
+---
+
+## The whole strategy in five sentences
+
+1. Only trade **with** the direction the coin is already moving.
 2. Enter when a coin does something it **couldn't do for 9 days**.
-3. Risk a **small, fixed slice** every time, so no single loss matters.
-4. **Cut the failures fast** — by stop, by trend flip, or for being too slow.
-5. **Never cut the winners** — just keep raising the floor beneath them.
+3. **Start small** and add only when the trade proves itself.
+4. **Cut failures fast**: by the stop, by a trend flip, or for being too slow.
+5. **Never cut winners early**: just keep raising the stop beneath them.
 
-> Most trades will lose small. A few will win big. **The big ones pay for everything.**
+> Most trades lose a little. A few win big. **The big ones pay for everything.**
+
+---
+
+*Trading crypto with leverage is risky. Past results do not guarantee future results, and money can be lost.*
 
 <img src="./timeline.webp" alt="Timeline" style="width: 70%;">
